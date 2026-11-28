@@ -125,7 +125,7 @@ Unexpected charges: **None**
 
 ## Phase 5 and 6: Kubernetes deployment and security hardening
 
-The Phase 4 stack above (EC2 and Caddy) was replaced by EKS, Terraform and a CI/CD pipeline, then hardened in Phase 6. Live URL: https://nana-journal.duckdns.org (verified on **[date]** for commit **[sha]**). The architecture diagram and the deploy guide are in [docs/deployment.md](docs/deployment.md). The stack was torn down after verification. Test data only.
+The Phase 4 stack above (EC2 and Caddy) was replaced by EKS, Terraform and a CI/CD pipeline, then hardened in Phase 6. Live URL: https://nana-journal.duckdns.org (verified on Nov 28, 2026 for commit `7917484`). The architecture diagram and the deploy guide are in [docs/deployment.md](docs/deployment.md). The stack was torn down after verification. Test data only.
 
 ### Security controls implemented, and why
 
@@ -148,13 +148,13 @@ Evidence is captured as text (command output) in [docs/evidence/phase6.md](docs/
 
 | # | Constraint | Evidence | Status |
 |---|---|---|---|
-| 1 | API runs under its own identity, no personal credentials | Pod Identity association, the role's policy, pod environment with no keys | **[pending live run]** |
-| 2 | Secrets loaded from the vault at startup | App log line and pod environment showing no secret values | **[pending live run]** |
-| 3 | Database private | `PubliclyAccessible` false, connection from my machine fails, connection from the cluster succeeds | **[pending live run]** |
-| 4 | HTTPS only | `curl -v` certificate, HTTP does not return 200, HSTS header on `/version` | **[pending live run]** |
+| 1 | API runs under its own identity, no personal credentials | Pod Identity association, the role's policy, pod environment with no keys | Done (Nov 28), see docs/evidence/phase6.md |
+| 2 | Secrets loaded from the vault at startup | App log line and pod environment showing no secret values | Done (Nov 28), see docs/evidence/phase6.md |
+| 3 | Database private | `PubliclyAccessible` false, connection from my machine fails, connection from the cluster succeeds | Done (Nov 28), see docs/evidence/phase6.md |
+| 4 | HTTPS only | `curl -v` certificate, HTTP does not return 200, HSTS header on `/version` | Done (Nov 28), see docs/evidence/phase6.md |
 | 5 | Audit logging | Trail status, a test action found in the S3 log files, 100-day retention | Done (security group test, Nov 22) |
 | 6 | Alert received | Three alert emails received for a test security group | Done (Nov 22) |
-| 7 | Security scanning | CodeQL green on `main`, zero open alerts, Dependabot enabled | Done, **[re-check on the final commit]** |
+| 7 | Security scanning | CodeQL green on `main`, zero open alerts, Dependabot enabled | Done, CodeQL green on 7917484, 0 open alerts |
 
 ### Cost
 
@@ -173,13 +173,29 @@ Estimate for the EKS stack: about **$0.38 per hour**, so roughly **$1.50 to $2.3
 
 | Resource | Removed | Checked |
 |---|---|---|
-| EKS cluster, nodes, RDS, NAT gateway, load balancer, Elastic IP | **[date]** | **[command and result]** |
-| Both Terraform states, ECR repository, secrets, CloudTrail bucket | **[date]** | **[command and result]** |
+| EKS cluster, nodes, RDS, NAT gateway, load balancer, Elastic IP | Nov 28, 2026 | cluster, database, load balancer, NAT gateway and Elastic IP listings all empty |
+| Both Terraform states, ECR repository, secrets, CloudTrail bucket | Nov 28, 2026 | no journal buckets, trail, topic or secrets remain |
 | OpenAI key rotated, DuckDNS token regenerated | **[date]** | n/a |
 
 Cost Explorer checked on **[date]**. Unexpected charges: **[none / describe]**.
 
 =================================================================
+
+## Retrospective
+
+### Security controls and why
+
+Each control closes a different gap, so none of them is enough alone. A service identity limits what the app can do, the vault keeps secrets out of files and pipelines, private networking keeps the database off the internet, HTTPS with HSTS protects traffic in transit, CloudTrail and the alert show what changed, and CodeQL with Dependabot catch problems in the code. The table above lists what I built for each. What I would do differently is in the limitations list above.
+
+### Key takeaways
+
+- **Remove secrets from the path instead of hiding them.** The pipeline used to read the secrets and create a Kubernetes Secret. Now the app reads them itself with its own identity, so neither the pipeline nor the cluster ever holds them.
+- **Prove a control with output, not with configuration.** "Private database" is backed by a failed connection from outside, and "secrets from the vault" by an app that started with no database URL in its environment.
+- **Test the whole alert path.** My first confirmation email went to a mistyped address, and I only found out by trying to receive the test alert.
+- **Write code so it can be proven before paying for it.** The secrets loader and the HSTS header were tested in CI with AWS mocked, so the paid window only had to prove the wiring.
+- **Know the limits of the plan.** GuardDuty was blocked on the Free Plan. I documented it instead of upgrading just to tick a box.
+- **Keep state remote.** My Codespace timed out in the middle of `terraform apply`. Because the state was in S3, I could check what existed and carry on.
+- **Apply, verify and destroy in one sitting.** The EKS stack was up for about five hours and everything was removed the same day.
 
 ## License
 
