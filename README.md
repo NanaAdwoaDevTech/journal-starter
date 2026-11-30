@@ -158,7 +158,7 @@ Evidence is captured as text (command output) in [docs/evidence/phase6.md](docs/
 
 ### Cost
 
-Estimate for the EKS stack: about **$0.38 per hour**, so roughly **$1.50 to $2.30** for a 4 to 6 hour window. The audit stack costs about $0. Actual spend after the run: **[fill in from Cost Explorer]**. Provider spending limit: **[fill in if configured]**.
+Estimate for the EKS stack: about **$0.38 per hour**, so roughly **$1.50 to $2.30** for a 4 to 6 hour window. The audit stack costs about $0. Actual spend after the run: about $2.20 (credits fell from $34.27 on Nov 24 to $32.10 on Nov 28). Provider spending limit: n/a, the key has been revoked.
 
 ### What I would do differently, and limitations
 
@@ -175,7 +175,7 @@ Estimate for the EKS stack: about **$0.38 per hour**, so roughly **$1.50 to $2.3
 |---|---|---|
 | EKS cluster, nodes, RDS, NAT gateway, load balancer, Elastic IP | Nov 28, 2026 | cluster, database, load balancer, NAT gateway and Elastic IP listings all empty |
 | Both Terraform states, ECR repository, secrets, CloudTrail bucket | Nov 28, 2026 | no journal buckets, trail, topic or secrets remain |
-| OpenAI key rotated, DuckDNS token regenerated | **[date]** | n/a |
+| OpenAI key revoked, DuckDNS record deleted | Nov 28, 2026 | n/a |
 
 Cost Explorer checked on **[date]**. Unexpected charges: **[none / describe]**.
 
